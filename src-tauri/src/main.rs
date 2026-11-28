@@ -212,6 +212,20 @@ const NAV_JS: &str = r#"
   window.addEventListener('scroll', __closeSel, true);
   window.addEventListener('resize', __closeSel);
 
+
+  // Warna dropdown dan isinya ikut tema, supaya tidak tampil putih di tema gelap
+  (function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var bg = dark ? '#1e1e1e' : '#ffffff';
+    var tx = dark ? '#f2f2f2' : '#111111';
+    var line = dark ? '#444444' : '#cccccc';
+    var st = document.createElement('style');
+    st.textContent = 'select{background-color:' + bg + ' !important;color:' + tx +
+      ' !important;border-color:' + line + ' !important;}' +
+      'option{background-color:' + bg + ';color:' + tx + ';}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
 "#;
 
 // ---------- Perintah yang dipanggil dari halaman ----------
