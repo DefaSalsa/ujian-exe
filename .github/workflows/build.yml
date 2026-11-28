@@ -48,6 +48,7 @@ jobs:
           echo "ARTIFACT_NAME=${ARTIFACT_NAME// /_}" >> "$GITHUB_ENV"
 
       - name: Pasang logo
+        shell: bash
         run: |
           cp "$LOGO" app-icon.png
           cp "$LOGO" src/logo.png
