@@ -1,14 +1,19 @@
 {
   "identifier": "default",
   "description": "Izin untuk halaman login dan halaman ujian",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "remote": {
-    "urls": ["https://mankeerom.yzz.me/*"]
+    "urls": [
+      "https://mankeerom.yzz.me/*"
+    ]
   },
   "permissions": [
     "core:default",
     "allow-login",
     "allow-open-exam",
-    "allow-request-exit"
+    "allow-request-exit",
+    "allow-power-has-battery"
   ]
 }
