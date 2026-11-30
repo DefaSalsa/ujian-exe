@@ -99,6 +99,93 @@ const NAV_JS: &str = r#"
     return lum > 0.6 ? '#111111' : '#ffffff';
   }
 
+  var RED = '#DC2626';
+  var GREEN = '#22C55E';
+  var YELLOW = '#FACC15';
+  var BARS = { '4g': 4, '3g': 3, '2g': 2, 'slow-2g': 1 };
+  var batt = null;
+  var hasBattery = true;
+  var batteryChecked = false;
+
+  function plugSvg(fg) {
+    return '<svg width="18" height="14" viewBox="0 0 18 14">' +
+      '<rect x="4" y="5" width="10" height="8" rx="2" fill="none" stroke="' + fg + '" stroke-width="1.5"/>' +
+      '<rect x="6" y="0.5" width="1.6" height="4.5" rx="0.8" fill="' + fg + '"/>' +
+      '<rect x="10.4" y="0.5" width="1.6" height="4.5" rx="0.8" fill="' + fg + '"/>' +
+      '<rect x="8" y="13" width="2" height="1" fill="' + fg + '"/></svg>';
+  }
+
+  // Tanya ke Rust apakah PC punya baterai. Dicoba ulang sampai berhasil
+  function checkBattery() {
+    var t = window.__TAURI__;
+    if (!t || !t.core) return;
+    t.core.invoke('power_has_battery').then(function (v) {
+      hasBattery = !!v;
+      batteryChecked = true;
+      updateStatus();
+    }).catch(function () {});
+  }
+
+  function arcPath(cx, cy, r) {
+    var a1 = -3 * Math.PI / 4, a2 = -Math.PI / 4;
+    var x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    var x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+    return 'M' + x1.toFixed(2) + ' ' + y1.toFixed(2) + ' A' + r + ' ' + r + ' 0 0 1 ' +
+      x2.toFixed(2) + ' ' + y2.toFixed(2);
+  }
+
+  function wifiSvg(level, fg) {
+    var s = '<svg width="18" height="14" viewBox="0 0 18 14">';
+    [4.5, 8.5, 12.5].forEach(function (r, i) {
+      s += '<path d="' + arcPath(9, 13, r) + '" fill="none" stroke="' + fg +
+        '" stroke-width="2" stroke-linecap="round" opacity="' + (i < level - 1 ? 1 : 0.25) + '"/>';
+    });
+    s += '<circle cx="9" cy="13" r="1.6" fill="' + fg + '" opacity="' + (level >= 1 ? 1 : 0.25) + '"/>';
+    return s + '</svg>';
+  }
+
+  function simSvg(level, fg) {
+    var s = '<svg width="18" height="14" viewBox="0 0 18 14">';
+    for (var i = 0; i < 4; i++) {
+      var h = 4 + i * 3;
+      s += '<rect x="' + (i * 5) + '" y="' + (14 - h) + '" width="3" height="' + h +
+        '" rx="1" fill="' + fg + '" opacity="' + (i < level ? 1 : 0.25) + '"/>';
+    }
+    return s + '</svg>';
+  }
+
+  function batterySvg(pct, fg, charging) {
+    var col = charging ? GREEN : ((pct !== null && pct <= 20) ? RED : fg);
+    var fill = pct === null ? 0 : Math.max(0, Math.min(16, 16 * pct / 100));
+    var bolt = charging ? '<path d="M12.5 1.8 L8.6 6.5 H11.6 L9.6 11.2 L14.2 5.6 H11.2 Z" fill="' + YELLOW + '"/>' : '';
+    return '<svg width="26" height="13" viewBox="0 0 26 13">' +
+      '<rect x="0.75" y="0.75" width="21.5" height="11.5" rx="3" fill="none" stroke="' + fg + '" stroke-width="1.5"/>' +
+      '<rect x="23.5" y="4" width="2" height="5" rx="1" fill="' + fg + '"/>' +
+      '<rect x="3" y="3" width="' + fill.toFixed(2) + '" height="7" rx="1" fill="' + col + '"/>' +
+      bolt + '</svg>';
+  }
+
+  function updateStatus() {
+    var el = document.getElementById('__exam_status');
+    var sig = document.getElementById('__exam_signal');
+    if (!el || !sig) return;
+    var fg = el.getAttribute('data-fg') || '#111111';
+    var c = navigator.connection;
+    var kind = 'wifi';
+    var lvl = navigator.onLine ? 4 : 0;
+    if (navigator.onLine && c && c.type === 'cellular') {
+      kind = 'sim';
+      lvl = BARS[c.effectiveType] || 2;
+    }
+    var pct = batt ? Math.round(batt.level * 100) : null;
+    sig.innerHTML = kind === 'sim' ? simSvg(lvl, fg) : wifiSvg(lvl, fg);
+    var charging = batt ? batt.charging : false;
+    if (!batteryChecked) checkBattery();
+    el.innerHTML = hasBattery
+      ? batterySvg(pct, fg, charging) + '<span>' + (pct === null ? '--' : pct) + '%</span>'
+      : plugSvg(fg) + '<span>Listrik</span>';
+  }
+
   function build() {
     if (document.getElementById('__exam_nav') || !document.body) return;
     var bg = themeBg();
@@ -108,28 +195,58 @@ const NAV_JS: &str = r#"
     var line = dark ? '#374151' : '#9CA3AF';
     var bar = document.createElement('div');
     bar.id = '__exam_nav';
-    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:36px;z-index:2147483647;' +
-      'display:flex;align-items:center;gap:4px;padding:0 6px;box-sizing:border-box;' +
-      'background:' + bg + ';border-bottom:1px solid ' + line + ';font-family:sans-serif';
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;height:40px;z-index:2147483647;' +
+      'display:flex;align-items:center;justify-content:center;box-sizing:border-box;' +
+      'background:' + bg + ';border-bottom:1px solid ' + line + ';font-family:sans-serif;color:' + fg;
+
+    var capsule = document.createElement('div');
+    capsule.style.cssText = 'display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;' +
+      'background:' + btnBg + ';border:1px solid ' + line + ';';
 
     function btn(label, fn) {
       var b = document.createElement('button');
       b.textContent = label;
-      b.style.cssText = 'height:26px;min-width:34px;padding:0 8px;border:none;border-radius:8px;cursor:pointer;' +
-        'font-size:13px;font-weight:600;color:' + fg + ';background:' + btnBg + ';border:1px solid ' + line;
+      b.style.cssText = 'height:32px;min-width:36px;padding:0 10px;border:none;border-radius:999px;' +
+        'cursor:pointer;font-size:14px;font-weight:600;color:' + fg + ';background:transparent;';
       b.onclick = fn;
-      bar.appendChild(b);
+      capsule.appendChild(b);
     }
 
-    btn('\u25C0', function () { history.back(); });
-    btn('\u25B6', function () { history.forward(); });
-    btn('\u27F3', function () { location.reload(); });
-    btn('\u2302', function () { location.href = 'https://mankeerom.yzz.me/ujian'; });
-    btn('\u2715', function () { window.__openExit(); });
+    btn('◀', function () { history.back(); });
+    btn('▶', function () { history.forward(); });
+    btn('⟳', function () { location.reload(); });
+    btn('⌂', function () { location.href = 'https://mankeerom.yzz.me/ujian'; });
+    btn('✕', function () { window.__openExit(); });
 
+    var signal = document.createElement('div');
+    signal.id = '__exam_signal';
+    signal.style.cssText = 'position:absolute;left:10px;top:0;bottom:0;display:flex;align-items:center;color:' + fg;
+
+    var status = document.createElement('div');
+    status.id = '__exam_status';
+    status.setAttribute('data-fg', fg);
+    status.style.cssText = 'position:absolute;right:10px;top:0;bottom:0;display:flex;align-items:center;' +
+      'gap:6px;font-size:12px;color:' + fg;
+
+    bar.appendChild(capsule);
+    bar.appendChild(signal);
+    bar.appendChild(status);
     document.body.appendChild(bar);
-    document.body.style.paddingTop = '36px';
+    document.body.style.paddingTop = '40px';
+    updateStatus();
   }
+
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      batt = b;
+      b.addEventListener('levelchange', updateStatus);
+      b.addEventListener('chargingchange', updateStatus);
+      updateStatus();
+    }).catch(function () {});
+  }
+  window.addEventListener('online', updateStatus);
+  window.addEventListener('offline', updateStatus);
+  setInterval(updateStatus, 5000);
 
   function showOffline() {
     if (document.getElementById('__offline') || !document.body) return;
@@ -451,9 +568,39 @@ fn install_keyboard_hook() {
 
 // ---------- Main ----------
 
+
+// Cek apakah PC punya baterai. PC tanpa baterai tidak punya flag 128 di GetSystemPowerStatus
+#[repr(C)]
+struct SystemPowerStatus {
+    ac_line_status: u8,
+    battery_flag: u8,
+    battery_life_percent: u8,
+    system_status_flag: u8,
+    battery_life_time: u32,
+    battery_full_life_time: u32,
+}
+
+extern "system" {
+    fn GetSystemPowerStatus(status: *mut SystemPowerStatus) -> i32;
+}
+
+#[tauri::command]
+fn power_has_battery() -> bool {
+    let mut st = SystemPowerStatus {
+        ac_line_status: 0,
+        battery_flag: 0,
+        battery_life_percent: 0,
+        system_status_flag: 0,
+        battery_life_time: 0,
+        battery_full_life_time: 0,
+    };
+    let ok = unsafe { GetSystemPowerStatus(&mut st) };
+    !(ok != 0 && st.battery_flag == 128)
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![login, open_exam, request_exit])
+        .invoke_handler(tauri::generate_handler![login, open_exam, request_exit, power_has_battery])
         .on_window_event(|_window, event| {
             // Setelah ujian dimulai, tutup lewat X atau Alt+F4 dibatalkan kecuali sudah lewat password
             if let WindowEvent::CloseRequested { api, .. } = event {
