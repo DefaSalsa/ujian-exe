@@ -136,11 +136,11 @@ const NAV_JS: &str = r#"
 
   function wifiSvg(level, fg) {
     var s = '<svg width="18" height="14" viewBox="0 0 18 14">';
-    [4.5, 8.5, 12.5].forEach(function (r, i) {
-      s += '<path d="' + arcPath(9, 13, r) + '" fill="none" stroke="' + fg +
+    [3.8, 7.4, 11].forEach(function (r, i) {
+      s += '<path d="' + arcPath(9, 12.5, r) + '" fill="none" stroke="' + fg +
         '" stroke-width="2" stroke-linecap="round" opacity="' + (i < level - 1 ? 1 : 0.25) + '"/>';
     });
-    s += '<circle cx="9" cy="13" r="1.6" fill="' + fg + '" opacity="' + (level >= 1 ? 1 : 0.25) + '"/>';
+    s += '<circle cx="9" cy="12.5" r="1.6" fill="' + fg + '" opacity="' + (level >= 1 ? 1 : 0.25) + '"/>';
     return s + '</svg>';
   }
 
