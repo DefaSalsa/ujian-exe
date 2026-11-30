@@ -4,7 +4,7 @@ fn main() {
     // Tanpa ini, halaman https (mankeerom.yzz.me) tidak boleh memanggil request_exit.
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(
-            tauri_build::AppManifest::new().commands(&["login", "open_exam", "request_exit"]),
+            tauri_build::AppManifest::new().commands(&["login", "open_exam", "request_exit", "power_has_battery"]),
         ),
     )
     .expect("gagal membuat izin perintah");
