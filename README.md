@@ -21,7 +21,6 @@ Semua pengaturan ada di file `build.env`. Ubah nilainya, lalu upload ulang dan j
 | `APP_ID` | ID unik aplikasi | `id.dstech.ujianmankeerom` |
 | `PASSWORD` | Password untuk masuk dan keluar | `MAN123` |
 | `HOME_URL` | Alamat halaman ujian | `https://mankeerom.yzz.me/ujian` |
-| `LOGIN_TITLE` | Judul di halaman login | `Ujian Online MAN Keerom` |
 | `LOGO` | File logo (PNG, sebaiknya persegi) untuk ikon dan halaman login | `logo.png` |
 | `ARTIFACT_NAME` | Nama zip hasil download | `UjianMAN` |
 
