@@ -9,6 +9,10 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+sha2 = "0.10"
+md-5 = "0.10"
 tauri = { version = "2" }
 rodio = "0.19"
 [profile.release]
