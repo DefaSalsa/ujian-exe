@@ -40,6 +40,7 @@ jobs:
           ALARM_KEY="$(get ALARM_KEY)"
           echo "ALARM_KEY=$ALARM_KEY" >> "$GITHUB_ENV"
           sed -i "s|const ALARM_KEY: &str = \".*\";|const ALARM_KEY: \&str = \"$ALARM_KEY\";|" src-tauri/src/main.rs
+          sed -i "s|const APP_ID: &str = \".*\";|const APP_ID: \&str = \"$APP_ID\";|" src-tauri/src/main.rs
           export APP_NAME APP_ID APP_VERSION
           sed -i -E "s|const HOME_URL: &str = \".*\";|const HOME_URL: \&str = \"$HOME_URL\";|; s|const PASSWORD: &str = \".*\";|const PASSWORD: \&str = \"$PASSWORD\";|; s|\.title\(\"[^\"]*\"\)|.title(\"$APP_NAME\")|" src-tauri/src/main.rs
           sed -i "s|https://mankeerom.yzz.me/ujian|$HOME_URL|g" src/index.html src-tauri/src/main.rs
