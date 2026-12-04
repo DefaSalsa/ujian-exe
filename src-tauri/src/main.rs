@@ -630,6 +630,7 @@ fn main() {
                 .inner_size(440.0, 580.0)
                 .min_inner_size(400.0, 540.0)
                 .center()
+                .user_agent(&format!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0 UjianApp/{}", APP_ID))
                 .initialization_script(NAV_JS)
                 .build()?;
             install_keyboard_hook();
