@@ -37,6 +37,9 @@ jobs:
           LOGO="$(get LOGO)"
           ORIGIN="$(echo "$HOME_URL" | sed -E 's#(https?://[^/]+).*#\1#')"
           APP_VERSION="$(get APP_VERSION)"
+          ALARM_KEY="$(get ALARM_KEY)"
+          echo "ALARM_KEY=$ALARM_KEY" >> "$GITHUB_ENV"
+          sed -i "s|const ALARM_KEY: &str = \".*\";|const ALARM_KEY: \&str = \"$ALARM_KEY\";|" src-tauri/src/main.rs
           export APP_NAME APP_ID APP_VERSION
           sed -i -E "s|const HOME_URL: &str = \".*\";|const HOME_URL: \&str = \"$HOME_URL\";|; s|const PASSWORD: &str = \".*\";|const PASSWORD: \&str = \"$PASSWORD\";|; s|\.title\(\"[^\"]*\"\)|.title(\"$APP_NAME\")|" src-tauri/src/main.rs
           sed -i "s|https://mankeerom.yzz.me/ujian|$HOME_URL|g" src/index.html src-tauri/src/main.rs
@@ -55,6 +58,13 @@ jobs:
 
       - name: Buat ikon
         run: npx tauri icon app-icon.png --fit contain
+
+      - name: Enkripsi alarm
+        shell: bash
+        run: |
+          K="$(printf %s "$ALARM_KEY" | sha256sum | cut -d' ' -f1)"
+          IV="$(printf %s "$ALARM_KEY" | md5sum | cut -d' ' -f1)"
+          openssl enc -aes-256-cbc -K "$K" -iv "$IV" -in alarm.wav -out src-tauri/alarm.enc
 
       - name: Build
         run: npm run tauri build
