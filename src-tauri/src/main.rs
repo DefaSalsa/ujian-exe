@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 const HOME_URL: &str = "https://mankeerom.yzz.me/ujian";
 const PASSWORD: &str = "MAN123";
+const APP_ID: &str = "id.dstech.ujianmankeerom";
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static EXAM_STARTED: AtomicBool = AtomicBool::new(false);
