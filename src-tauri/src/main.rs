@@ -387,7 +387,20 @@ fn request_exit(app: AppHandle, pwd: String) -> bool {
 
 // Suara alarm ditanam di dalam .exe saat build, jadi tidak ada file terpisah yang bisa diubah orang.
 // Untuk mengganti suara: ganti file alarm.wav di folder utama repository, lalu build ulang.
-static ALARM_BYTES: &[u8] = include_bytes!("../../alarm.wav");
+const ALARM_KEY: &str = "";
+static ALARM_ENC: &[u8] = include_bytes!("../alarm.enc");
+
+// Dekripsi alarm (AES-256-CBC). Kunci diambil dari build.env saat build
+fn alarm_wav() -> Vec<u8> {
+    use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, KeyIvInit};
+    use md5::Md5;
+    use sha2::{Digest, Sha256};
+    let key = Sha256::digest(ALARM_KEY.as_bytes());
+    let iv = Md5::digest(ALARM_KEY.as_bytes());
+    cbc::Decryptor::<aes::Aes256>::new(&key, &iv)
+        .decrypt_padded_vec_mut::<Pkcs7>(ALARM_ENC)
+        .unwrap_or_default()
+}
 
 // Menekan tombol volume naik banyak kali (Windows naik 2% per tekan) sampai volume maksimum
 fn force_max_volume() {
@@ -414,7 +427,7 @@ fn play_alarm_then_exit(app: AppHandle) {
             if let Ok(sink) = rodio::Sink::try_new(&handle) {
                 // Alarm berbunyi 1 kali penuh
                 for _ in 0..1 {
-                    if let Ok(src) = rodio::Decoder::new(std::io::Cursor::new(ALARM_BYTES)) {
+                    if let Ok(src) = rodio::Decoder::new(std::io::Cursor::new(alarm_wav())) {
                         sink.append(src);
                     }
                 }
